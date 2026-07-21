@@ -1,63 +1,48 @@
 import Foundation
 
-// MARK: - History (what you actually did)
-//
-// These types are self-contained snapshots of a completed workout. They copy
-// the exercise names and targets by value so that history stays intact even if
-// the plan is later edited.
+/// What kind of session was completed. Drives icons and weekly stats.
+enum SessionKind: String, Codable, CaseIterable {
+    case walk
+    case intervalWalk
+    case runWalk
+    case strength
+    case mobility
 
-/// One logged set: the reps and weight you actually performed.
-struct SetEntry: Identifiable, Codable, Hashable {
-    var id = UUID()
-    var setNumber: Int
-    var reps: Int
-    var weight: Double
-    var completed: Bool
+    var displayName: String {
+        switch self {
+        case .walk:         return "Walk"
+        case .intervalWalk: return "Interval Walk"
+        case .runWalk:      return "Run-Walk"
+        case .strength:     return "Strength"
+        case .mobility:     return "Mobility"
+        }
+    }
 
-    init(setNumber: Int, reps: Int = 0, weight: Double = 0, completed: Bool = false) {
-        self.setNumber = setNumber
-        self.reps = reps
-        self.weight = weight
-        self.completed = completed
+    var symbol: String {
+        switch self {
+        case .walk:         return "figure.walk"
+        case .intervalWalk: return "figure.walk.motion"
+        case .runWalk:      return "figure.run"
+        case .strength:     return "figure.strengthtraining.functional"
+        case .mobility:     return "figure.cooldown"
+        }
+    }
+
+    /// Whether this counts toward weekly walking minutes.
+    var isWalking: Bool {
+        self == .walk || self == .intervalWalk || self == .runWalk
     }
 }
 
-/// All the sets logged for one exercise during a session.
-struct ExerciseLog: Identifiable, Codable, Hashable {
+/// A completed session saved to history.
+struct LoggedSession: Identifiable, Codable, Hashable {
     var id = UUID()
-    var exerciseName: String
-    var targetReps: String
-    var sets: [SetEntry]
-
-    /// Sum of reps × weight across completed sets — a simple "volume" metric.
-    var volume: Double {
-        sets.filter(\.completed).reduce(0) { $0 + Double($1.reps) * $1.weight }
-    }
-
-    var completedSetCount: Int {
-        sets.filter(\.completed).count
-    }
-
-    /// Heaviest weight lifted on any completed set.
-    var topWeight: Double {
-        sets.filter(\.completed).map(\.weight).max() ?? 0
-    }
-}
-
-/// A finished workout, saved to history.
-struct WorkoutSession: Identifiable, Codable, Hashable {
-    var id = UUID()
-    var dayTitle: String
+    var kind: SessionKind
+    var title: String
     var date: Date
-    var exercises: [ExerciseLog]
-    var durationSeconds: Int?
+    var durationSeconds: Int
+    var detail: String?
     var notes: String?
 
-    var totalVolume: Double {
-        exercises.reduce(0) { $0 + $1.volume }
-    }
-
-    var totalCompletedSets: Int {
-        exercises.reduce(0) { $0 + $1.completedSetCount }
-    }
+    var minutes: Int { Int((Double(durationSeconds) / 60).rounded()) }
 }

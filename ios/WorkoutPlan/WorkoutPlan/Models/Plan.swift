@@ -1,75 +1,114 @@
 import Foundation
 
-// MARK: - Plan definition
-//
-// These types describe the *program* itself (what you're supposed to do).
-// They are separate from the *history* types (what you actually did), which
-// live in History.swift.
-//
-// To change the workout, you only need to edit `PlanData.swift`.
+// MARK: - Strength
 
-/// A single exercise within a workout day.
-struct Exercise: Identifiable, Codable, Hashable {
+/// One strength movement. Some are rep-based ("12 reps", "15 each side"),
+/// some are timed holds (planks) — `holdSeconds` drives an optional countdown.
+struct StrengthExercise: Identifiable, Codable, Hashable {
     var id = UUID()
-    /// Display name, e.g. "Barbell Back Squat".
     var name: String
-    /// Number of working sets.
     var sets: Int
-    /// Target rep count or range as text, e.g. "5", "8-12", "AMRAP".
-    var reps: String
-    /// Optional coaching note shown under the exercise.
+    /// Human-readable target, e.g. "12 reps", "15 each side", "20–40 sec".
+    var detail: String
+    /// If this is a timed hold, the suggested seconds for the built-in hold timer.
+    var holdSeconds: Int?
+    /// Whether the movement is performed per side (affects display only).
+    var perSide: Bool
     var notes: String?
-    /// Optional starting-weight hint, e.g. "bodyweight", "60% 1RM".
-    var suggestedWeight: String?
-    /// Rest between sets, in seconds. Drives the built-in rest timer.
+    /// How to make it harder once it's easy.
+    var progression: String?
     var restSeconds: Int
 
     init(
         name: String,
         sets: Int,
-        reps: String,
+        detail: String,
+        holdSeconds: Int? = nil,
+        perSide: Bool = false,
         notes: String? = nil,
-        suggestedWeight: String? = nil,
-        restSeconds: Int = 90
+        progression: String? = nil,
+        restSeconds: Int = 45
     ) {
         self.name = name
         self.sets = sets
-        self.reps = reps
+        self.detail = detail
+        self.holdSeconds = holdSeconds
+        self.perSide = perSide
         self.notes = notes
-        self.suggestedWeight = suggestedWeight
+        self.progression = progression
         self.restSeconds = restSeconds
     }
+
+    var isTimed: Bool { holdSeconds != nil }
 }
 
-/// A workout day / training session template (e.g. "Upper A").
-struct WorkoutDay: Identifiable, Codable, Hashable {
+/// A labelled block of strength exercises (e.g. "A. Glutes & Hips").
+struct StrengthGroup: Identifiable, Codable, Hashable {
     var id = UUID()
     var title: String
-    var subtitle: String?
-    var exercises: [Exercise]
+    var blurb: String?
+    var exercises: [StrengthExercise]
+}
 
-    init(title: String, subtitle: String? = nil, exercises: [Exercise]) {
-        self.title = title
-        self.subtitle = subtitle
-        self.exercises = exercises
-    }
+// MARK: - Mobility
 
-    /// Total number of working sets across the day.
-    var totalSets: Int {
-        exercises.reduce(0) { $0 + $1.sets }
+/// A single timed mobility / stretch move done after a walk.
+struct MobilityMove: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var name: String
+    /// Seconds to hold (per side if `perSide`).
+    var seconds: Int
+    var perSide: Bool
+    var detail: String?
+
+    init(name: String, seconds: Int, perSide: Bool = false, detail: String? = nil) {
+        self.name = name
+        self.seconds = seconds
+        self.perSide = perSide
+        self.detail = detail
     }
 }
 
-/// A complete training program made up of workout days.
-struct TrainingPlan: Identifiable, Codable, Hashable {
-    var id = UUID()
-    var name: String
-    var summary: String?
-    var days: [WorkoutDay]
+// MARK: - Walking
 
-    init(name: String, summary: String? = nil, days: [WorkoutDay]) {
-        self.name = name
-        self.summary = summary
-        self.days = days
+/// One stage of the walking progression, covering a range of program weeks.
+struct WalkPhase: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var startWeek: Int
+    var endWeek: Int
+    var title: String
+    /// The prescription text, e.g. "25–30 min, 4–5×/week, last 5 min brisk".
+    var prescription: String
+    /// The primary walk-timer target for this phase, in minutes.
+    var targetMinutes: Int
+    var notes: String
+    /// Whether this phase includes the brisk/easy interval walk.
+    var hasIntervals: Bool
+
+    var weekLabel: String {
+        startWeek == endWeek ? "Week \(startWeek)" : "Weeks \(startWeek)–\(endWeek)"
     }
+
+    func contains(week: Int) -> Bool {
+        week >= startWeek && week <= endWeek
+    }
+}
+
+// MARK: - Run-walk progression
+
+/// A rung on the run-walk ladder for returning to running (week 8+).
+struct RunWalkLevel: Identifiable, Hashable {
+    var id: Int
+    var runSeconds: Int
+    var walkSeconds: Int
+    var rounds: Int
+    var label: String
+}
+
+// MARK: - Sample week
+
+struct ScheduleDay: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var day: String
+    var plan: String
 }

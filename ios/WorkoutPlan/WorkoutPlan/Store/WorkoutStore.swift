@@ -1,24 +1,39 @@
 import Foundation
 import Observation
 
-/// App-wide state: the active plan and the saved workout history.
-/// History is persisted to a JSON file in the app's Documents directory.
+/// App-wide state: which program week you're on, and your logged sessions.
+/// History is persisted to a JSON file; the current week to UserDefaults.
 @Observable
 final class WorkoutStore {
 
-    /// The program being followed. Loaded from `PlanLibrary`.
-    var plan: TrainingPlan
+    /// Which week of the program you're currently on (1-based).
+    var currentWeek: Int {
+        didSet { UserDefaults.standard.set(currentWeek, forKey: Self.weekKey) }
+    }
 
-    /// Completed workouts, most recent first.
-    private(set) var history: [WorkoutSession] = []
+    /// Completed sessions, most recent first.
+    private(set) var history: [LoggedSession] = []
 
+    private static let weekKey = "currentProgramWeek"
     private let historyURL: URL
 
     init() {
-        self.plan = PlanLibrary.currentPlan
+        let stored = UserDefaults.standard.integer(forKey: Self.weekKey)
+        self.currentWeek = stored > 0 ? stored : 1
+
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        self.historyURL = documents.appendingPathComponent("workout_history.json")
+        self.historyURL = documents.appendingPathComponent("comeback_history.json")
         load()
+    }
+
+    // MARK: - Current phase
+
+    var currentPhase: WalkPhase {
+        PlanLibrary.walkPhase(forWeek: currentWeek)
+    }
+
+    func advanceWeek(by delta: Int) {
+        currentWeek = min(max(1, currentWeek + delta), 24)
     }
 
     // MARK: - Persistence
@@ -27,7 +42,7 @@ final class WorkoutStore {
         guard let data = try? Data(contentsOf: historyURL) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        if let decoded = try? decoder.decode([WorkoutSession].self, from: data) {
+        if let decoded = try? decoder.decode([LoggedSession].self, from: data) {
             history = decoded.sorted { $0.date > $1.date }
         }
     }
@@ -41,16 +56,18 @@ final class WorkoutStore {
         }
     }
 
-    // MARK: - Mutations
+    // MARK: - Logging
 
-    func record(_ session: WorkoutSession) {
+    func log(kind: SessionKind, title: String, durationSeconds: Int, detail: String? = nil, notes: String? = nil) {
+        let session = LoggedSession(
+            kind: kind,
+            title: title,
+            date: Date(),
+            durationSeconds: durationSeconds,
+            detail: detail,
+            notes: notes
+        )
         history.insert(session, at: 0)
-        history.sort { $0.date > $1.date }
-        save()
-    }
-
-    func delete(_ session: WorkoutSession) {
-        history.removeAll { $0.id == session.id }
         save()
     }
 
@@ -59,27 +76,32 @@ final class WorkoutStore {
         save()
     }
 
-    // MARK: - Lookups (used to pre-fill the next session from your last one)
+    // MARK: - Weekly stats (calendar week)
 
-    /// The most recent completed session for a given day title.
-    func lastSession(dayTitle: String) -> WorkoutSession? {
-        history.first { $0.dayTitle == dayTitle }
+    private func inThisWeek(_ session: LoggedSession) -> Bool {
+        Calendar.current.isDate(session.date, equalTo: Date(), toGranularity: .weekOfYear)
     }
 
-    /// The most recent log for a specific exercise on a given day.
-    func lastLog(dayTitle: String, exerciseName: String) -> ExerciseLog? {
-        lastSession(dayTitle: dayTitle)?.exercises.first { $0.exerciseName == exerciseName }
-    }
+    var sessionsThisWeek: [LoggedSession] { history.filter(inThisWeek) }
 
-    // MARK: - Simple stats for the History tab header
-
-    var totalWorkouts: Int { history.count }
-
-    var thisWeekCount: Int {
+    /// Distinct calendar days with at least one session this week.
+    var activeDaysThisWeek: Int {
         let calendar = Calendar.current
-        let now = Date()
-        return history.filter {
-            calendar.isDate($0.date, equalTo: now, toGranularity: .weekOfYear)
-        }.count
+        let days = sessionsThisWeek.map { calendar.startOfDay(for: $0.date) }
+        return Set(days).count
     }
+
+    var walkMinutesThisWeek: Int {
+        sessionsThisWeek.filter { $0.kind.isWalking }.reduce(0) { $0 + $1.minutes }
+    }
+
+    var walkCountThisWeek: Int {
+        sessionsThisWeek.filter { $0.kind.isWalking }.count
+    }
+
+    var strengthCountThisWeek: Int {
+        sessionsThisWeek.filter { $0.kind == .strength }.count
+    }
+
+    var totalSessions: Int { history.count }
 }

@@ -1,11 +1,14 @@
-# WorkoutPlan — a native iOS workout tracker
+# Comeback — a native iOS app for the Beginner Comeback Plan
 
-A small, self-contained SwiftUI app for following a training program on your
-iPhone: view your plan, log sets and reps, run a rest timer between sets, and
-keep a history of past workouts.
+A small, self-contained SwiftUI app for a **walking-first, injury-aware**
+training plan (IT band + tailbone constraints, triglyceride goal, gradual
+return to running).
 
-Everything is stored **locally on your device** (a JSON file in the app's
-Documents folder). No account, no network, no third-party dependencies.
+It gives you: a **free walk timer**, guided **interval walk** and **run-walk**
+timers, a trackable **strength routine** with rest + plank-hold timers, a
+guided **mobility routine**, week-by-week **progression**, and a **history**
+focused on your weekly walking minutes. Everything is stored **locally on your
+device** — no account, no network, no dependencies.
 
 ## Requirements
 
@@ -19,65 +22,68 @@ Documents folder). No account, no network, no third-party dependencies.
 
 1. Open `WorkoutPlan.xcodeproj` in Xcode.
 2. Select the **WorkoutPlan** target → **Signing & Capabilities** tab.
-   - Set **Team** to your Apple ID (add it under Xcode ▸ Settings ▸ Accounts
-     if it isn't there).
-   - If Xcode complains the bundle ID is taken, change **Bundle Identifier**
-     to something unique, e.g. `com.yourname.WorkoutPlan`.
-3. Plug in your iPhone (or use the same Wi-Fi network) and pick it from the
-   device menu at the top.
-4. Press **Run** (⌘R). The first time, you may need to trust the developer
-   profile on your phone: **Settings ▸ General ▸ VPN & Device Management**.
+   - Set **Team** to your Apple ID (add it under Xcode ▸ Settings ▸ Accounts).
+   - If the bundle ID is taken, change **Bundle Identifier** to something
+     unique, e.g. `com.yourname.Comeback`.
+3. Plug in your iPhone and pick it from the device menu at the top.
+4. Press **Run** (⌘R). The first time, trust the developer profile on your
+   phone: **Settings ▸ General ▸ VPN & Device Management**.
 
-You can also just pick an **iPhone Simulator** from the device menu to try it
-without a physical device.
+You can also pick an **iPhone Simulator** to try it without a device.
 
-## Change the workout to your own plan
+## The tabs
+
+- **This Week** — which program week you're on (tap the stepper to advance),
+  this week's walking target, the "pain is the throttle" rule, the full
+  walking progression, and the sample week.
+- **Walk** — three modes: *Free walk* (stopwatch vs. the week's target),
+  *Interval* (5 × 2 min brisk / 2 min easy, weeks 5–6), and *Run-walk*
+  (the run/walk ladder for week 8+).
+- **Strength** — the glutes/hips + tailbone-safe core routine. Start a session
+  to check off sets, auto-rest between them, and run a hold timer for planks.
+- **History** — every logged session, plus weekly active-days and
+  walk-minutes stats.
+
+## Change the plan
 
 Open **`WorkoutPlan/Models/PlanData.swift`** — that single file defines the
-whole program. Edit the days and exercises, then re-run. The rest of the app
-(tracking, timer, history) adapts automatically. Each `Exercise` supports:
-
-| field             | required | example                    |
-|-------------------|----------|----------------------------|
-| `name`            | yes      | `"Barbell Bench Press"`    |
-| `sets`            | yes      | `4`                        |
-| `reps`            | yes      | `"5"`, `"8-12"`, `"AMRAP"` |
-| `notes`           | no       | `"Controlled descent"`     |
-| `suggestedWeight` | no       | `"RPE 8"`, `"bodyweight"`  |
-| `restSeconds`     | no       | `120` (default `90`)       |
+whole program: the golden rule, walking phases, strength groups, mobility
+moves, sample week, and the run-walk ladder. Edit the values and re-run; the
+rest of the app adapts.
 
 ## Project layout
 
 ```
 WorkoutPlan/
-  WorkoutPlanApp.swift       app entry point
+  WorkoutPlanApp.swift        app entry point
   Models/
-    Plan.swift               program types (Exercise, WorkoutDay, TrainingPlan)
-    PlanData.swift           ← YOUR PLAN LIVES HERE
-    History.swift            saved-workout types
+    Plan.swift                program types (strength, mobility, walking, run-walk)
+    PlanData.swift            ← YOUR PLAN LIVES HERE
+    History.swift             logged-session types
   Store/
-    WorkoutStore.swift       loads/saves history, exposes the plan
-    ActiveWorkout.swift      live session state + rest timer
-  Views/
-    RootView.swift           tab bar
-    PlanView.swift           list of days
-    DayDetailView.swift      day preview + Start button
-    WorkoutSessionView.swift set/rep logging (the main screen)
-    RestTimerBar.swift       countdown between sets
-    FinishSheet.swift        end-of-workout summary
-    HistoryView.swift        past workouts
-    HistoryDetailView.swift  one past workout
+    WorkoutStore.swift        current week + history persistence + weekly stats
+    StrengthSession.swift     live strength state (sets, rest/hold timer)
   Support/
-    Haptics.swift            haptic + sound feedback
-    Formatting.swift         time / weight formatting
+    IntervalEngine.swift      guided interval timer (walk intervals, run-walk, mobility)
+    Stopwatch.swift           count-up timer for free walks
+    CountdownTimer.swift      rest / plank-hold timer
+    Haptics.swift             haptic + sound feedback
+    Formatting.swift          time formatting
+  Views/
+    RootView.swift            tab bar
+    PlanView.swift            "This Week" tab
+    WalkView.swift            walk mode picker
+    WalkTimerView.swift       free-walk stopwatch
+    IntervalSessionView.swift guided interval screen
+    MobilityView.swift        mobility routine launcher
+    StrengthView.swift        strength routine overview
+    StrengthSessionView.swift strength tracking
+    HistoryView.swift         session history
+    Components.swift          shared UI pieces
 ```
 
-## Features
+## A note on the app icon
 
-- Tap through your plan day by day.
-- Log reps and weight per set; check sets off as you go.
-- Finishing a set auto-starts a rest timer (per-exercise length, with
-  +/-15s and skip, plus a haptic + tone when it ends).
-- Each new session pre-fills with last time's numbers so you can aim to beat
-  them.
-- History tab with per-workout detail and simple volume stats.
+The `AppIcon` slot is intentionally left blank so the project builds cleanly.
+Drop a 1024×1024 PNG into `Assets.xcassets/AppIcon.appiconset` in Xcode
+whenever you want a real icon.

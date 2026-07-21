@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The "History" tab: every saved workout, most recent first.
+/// The "History" tab: weekly consistency stats plus every logged session.
 struct HistoryView: View {
     @Environment(WorkoutStore.self) private var store
 
@@ -9,32 +9,27 @@ struct HistoryView: View {
             Group {
                 if store.history.isEmpty {
                     ContentUnavailableView(
-                        "No Workouts Yet",
+                        "No Sessions Yet",
                         systemImage: "clock.arrow.circlepath",
-                        description: Text("Finish a workout from the Plan tab and it'll show up here.")
+                        description: Text("Finish a walk, strength session, or mobility routine and it'll show up here.")
                     )
                 } else {
                     List {
-                        Section {
+                        Section("This Week") {
                             HStack {
-                                Stat(value: "\(store.totalWorkouts)", label: "Total")
+                                StatPill(value: "\(store.activeDaysThisWeek)", label: "Active days")
                                 Divider()
-                                Stat(value: "\(store.thisWeekCount)", label: "This week")
+                                StatPill(value: "\(store.walkMinutesThisWeek)", label: "Walk min")
+                                Divider()
+                                StatPill(value: "\(store.strengthCountThisWeek)", label: "Strength")
                             }
-                            .frame(maxWidth: .infinity)
                         }
 
-                        Section("History") {
+                        Section("All Sessions") {
                             ForEach(store.history) { session in
-                                NavigationLink {
-                                    HistoryDetailView(session: session)
-                                } label: {
-                                    HistoryRow(session: session)
-                                }
+                                HistoryRow(session: session)
                             }
-                            .onDelete { offsets in
-                                store.delete(at: offsets)
-                            }
+                            .onDelete { store.delete(at: $0) }
                         }
                     }
                 }
@@ -44,45 +39,34 @@ struct HistoryView: View {
     }
 }
 
-private struct Stat: View {
-    let value: String
-    let label: String
-    var body: some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(.title2.bold().monospacedDigit())
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
 private struct HistoryRow: View {
-    let session: WorkoutSession
+    let session: LoggedSession
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(session.dayTitle)
+        HStack(spacing: 12) {
+            Image(systemName: session.kind.symbol)
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 32)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.title)
                     .font(.headline)
-                Spacer()
-                Text(Format.dayFormatter.string(from: session.date))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            HStack(spacing: 12) {
-                Label("\(session.totalCompletedSets) sets", systemImage: "checkmark.circle")
-                if session.totalVolume > 0 {
-                    Label(Format.weight(session.totalVolume), systemImage: "scalemass")
+                if let detail = session.detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                if let duration = Format.duration(session.durationSeconds) {
-                    Label(duration, systemImage: "timer")
-                }
+                Text(Format.dayTimeFormatter.string(from: session.date))
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Text(Format.minutes(session.durationSeconds))
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
     }

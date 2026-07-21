@@ -30,4 +30,13 @@ enum Haptics {
         AudioServicesPlaySystemSound(1013)
         #endif
     }
+
+    /// Fired when an interval session advances to the next phase.
+    static func phaseChange() {
+        #if canImport(UIKit)
+        let generator = UIImpactFeedbackGenerator(style: .rigid)
+        generator.impactOccurred()
+        AudioServicesPlaySystemSound(1113)
+        #endif
+    }
 }

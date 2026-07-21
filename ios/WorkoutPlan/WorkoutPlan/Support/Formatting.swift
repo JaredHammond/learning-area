@@ -8,12 +8,10 @@ enum Format {
         return String(format: "%d:%02d", s / 60, s % 60)
     }
 
-    /// Weight without trailing ".0" (e.g. 60.0 → "60", 62.5 → "62.5").
-    static func weight(_ value: Double) -> String {
-        if value == value.rounded() {
-            return String(Int(value))
-        }
-        return String(format: "%.1f", value)
+    /// Seconds → rounded "42 min" (nil if zero).
+    static func minutes(_ seconds: Int) -> String {
+        let m = Int((Double(max(0, seconds)) / 60).rounded())
+        return "\(m) min"
     }
 
     static let dayFormatter: DateFormatter = {
@@ -30,10 +28,9 @@ enum Format {
         return f
     }()
 
-    /// Seconds → "42 min" style duration.
-    static func duration(_ seconds: Int?) -> String? {
-        guard let seconds, seconds > 0 else { return nil }
-        let minutes = Int((Double(seconds) / 60).rounded())
-        return "\(max(1, minutes)) min"
-    }
+    static let weekdayFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "EEE"
+        return f
+    }()
 }

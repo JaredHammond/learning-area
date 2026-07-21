@@ -1,121 +1,207 @@
 import Foundation
 
 // ============================================================================
-//  ⭐️  EDIT YOUR WORKOUT PLAN HERE  ⭐️
+//  ⭐️  YOUR PLAN LIVES HERE  ⭐️
 // ============================================================================
 //
-//  This is the ONLY file you need to change to make the app use your own
-//  program. Everything else (set tracking, rest timer, history) adapts
-//  automatically to whatever you put here.
-//
-//  Structure:
-//    TrainingPlan  → the whole program (a name + a list of days)
-//      WorkoutDay  → one training session (a title + a list of exercises)
-//        Exercise  → one movement
-//
-//  Exercise fields:
-//    name             required. e.g. "Barbell Bench Press"
-//    sets             required. number of working sets, e.g. 3
-//    reps             required. text, so ranges work: "5", "8-12", "AMRAP"
-//    notes            optional. a cue or tip shown under the exercise
-//    suggestedWeight  optional. e.g. "bodyweight", "RPE 8", "60kg"
-//    restSeconds      optional (default 90). rest timer length after each set
-//
-//  The placeholder below is a balanced 4-day Upper/Lower split. Replace the
-//  days and exercises with your plan, then re-run the app.
+//  This file encodes the "Beginner Comeback Plan" — a walking-first,
+//  injury-aware program. Edit the values below to tweak targets, exercises,
+//  timings, or the weekly schedule; the rest of the app adapts automatically.
 // ============================================================================
 
 enum PlanLibrary {
-    static let currentPlan = TrainingPlan(
-        name: "Upper / Lower Split",
-        summary: "4 days per week. Alternate Upper and Lower days with at least one rest day between repeats. Aim to add a small amount of weight or a rep each week.",
-        days: [
-            // ----------------------------------------------------------------
-            WorkoutDay(
-                title: "Upper A",
-                subtitle: "Strength focus",
-                exercises: [
-                    Exercise(name: "Barbell Bench Press", sets: 4, reps: "5",
-                             notes: "Controlled descent, drive through the floor.",
-                             suggestedWeight: "RPE 8", restSeconds: 150),
-                    Exercise(name: "Barbell Row", sets: 4, reps: "6-8",
-                             notes: "Keep torso stable, pull to lower chest.",
-                             restSeconds: 120),
-                    Exercise(name: "Seated Shoulder Press", sets: 3, reps: "8-10",
-                             restSeconds: 90),
-                    Exercise(name: "Lat Pulldown", sets: 3, reps: "10-12",
-                             restSeconds: 90),
-                    Exercise(name: "Incline Dumbbell Curl", sets: 3, reps: "12-15",
-                             restSeconds: 60),
-                    Exercise(name: "Triceps Rope Pushdown", sets: 3, reps: "12-15",
-                             restSeconds: 60),
-                ]
-            ),
-            // ----------------------------------------------------------------
-            WorkoutDay(
-                title: "Lower A",
-                subtitle: "Squat focus",
-                exercises: [
-                    Exercise(name: "Barbell Back Squat", sets: 4, reps: "5",
-                             notes: "Brace hard, break at hips and knees together.",
-                             suggestedWeight: "RPE 8", restSeconds: 180),
-                    Exercise(name: "Romanian Deadlift", sets: 3, reps: "8-10",
-                             notes: "Soft knees, push hips back, feel the hamstrings.",
-                             restSeconds: 120),
-                    Exercise(name: "Leg Press", sets: 3, reps: "10-12",
-                             restSeconds: 90),
-                    Exercise(name: "Seated Leg Curl", sets: 3, reps: "12-15",
-                             restSeconds: 60),
-                    Exercise(name: "Standing Calf Raise", sets: 4, reps: "12-15",
-                             notes: "Full stretch at the bottom, pause at the top.",
-                             restSeconds: 60),
-                    Exercise(name: "Hanging Knee Raise", sets: 3, reps: "12-15",
-                             restSeconds: 60),
-                ]
-            ),
-            // ----------------------------------------------------------------
-            WorkoutDay(
-                title: "Upper B",
-                subtitle: "Hypertrophy focus",
-                exercises: [
-                    Exercise(name: "Incline Dumbbell Press", sets: 4, reps: "8-10",
-                             restSeconds: 120),
-                    Exercise(name: "Pull-Up", sets: 4, reps: "AMRAP",
-                             notes: "Add weight once you can do 12+ clean reps.",
-                             suggestedWeight: "bodyweight", restSeconds: 120),
-                    Exercise(name: "Dumbbell Lateral Raise", sets: 4, reps: "12-15",
-                             notes: "Lead with the elbows, no swinging.",
-                             restSeconds: 60),
-                    Exercise(name: "Chest-Supported Row", sets: 3, reps: "10-12",
-                             restSeconds: 90),
-                    Exercise(name: "Cable Fly", sets: 3, reps: "12-15",
-                             restSeconds: 60),
-                    Exercise(name: "Hammer Curl", sets: 3, reps: "10-12",
-                             restSeconds: 60),
-                ]
-            ),
-            // ----------------------------------------------------------------
-            WorkoutDay(
-                title: "Lower B",
-                subtitle: "Deadlift focus",
-                exercises: [
-                    Exercise(name: "Conventional Deadlift", sets: 3, reps: "3-5",
-                             notes: "Reset each rep, keep the bar close.",
-                             suggestedWeight: "RPE 8", restSeconds: 210),
-                    Exercise(name: "Front Squat", sets: 3, reps: "6-8",
-                             notes: "Elbows high, stay tall.",
-                             restSeconds: 150),
-                    Exercise(name: "Walking Lunge", sets: 3, reps: "10-12",
-                             notes: "Per leg. Long strides for glutes.",
-                             restSeconds: 90),
-                    Exercise(name: "Leg Extension", sets: 3, reps: "12-15",
-                             restSeconds: 60),
-                    Exercise(name: "Seated Calf Raise", sets: 4, reps: "15-20",
-                             restSeconds: 45),
-                    Exercise(name: "Cable Crunch", sets: 3, reps: "12-15",
-                             restSeconds: 60),
-                ]
-            ),
+
+    // MARK: Header
+
+    static let programName = "Beginner Comeback Plan"
+    static let tagline = "Walking-first, injury-aware, built to get you back to running."
+
+    /// The single most important rule — shown prominently in the app.
+    static let goldenRule =
+        "If the outside of your knee (IT band) hurts during or in the 24 hours after a session, you did too much. Back off one step and rebuild. Pain is the throttle."
+
+    static let constraints: [String] = [
+        "IT band → the fix is hip/glute strength, not stretching the band. Gradual return, no early downhill running.",
+        "Tailbone / coccyx → every core move is done lying down or on hands & knees. No sit-ups or crunches.",
+        "Deconditioned → start almost embarrassingly easy on purpose. Consistency beats intensity for the first month.",
+        "Goal: triglycerides + LDL down, then run again → walking is the aerobic engine; strength is the insurance policy.",
+    ]
+
+    static let goalNote =
+        "Consistent brisk walking 5×/week is enough on its own to move your lipid panel. Running is the reward, not the requirement. Give it 8–12 weeks before the next lipid panel."
+
+    /// The full program runs 8 structured weeks, then continues with run-walk.
+    static let totalProgramWeeks = 8
+
+    // MARK: Walking progression
+
+    static let walkPhases: [WalkPhase] = [
+        WalkPhase(startWeek: 1, endWeek: 2, title: "Base",
+                  prescription: "15–20 min, easy pace, 4×/week",
+                  targetMinutes: 20,
+                  notes: "Just build the habit. Flat ground.",
+                  hasIntervals: false),
+        WalkPhase(startWeek: 3, endWeek: 4, title: "Build",
+                  prescription: "25–30 min, 4–5×/week, last 5 min brisk",
+                  targetMinutes: 30,
+                  notes: "Add gentle brisk finishes.",
+                  hasIntervals: false),
+        WalkPhase(startWeek: 5, endWeek: 6, title: "Brisk",
+                  prescription: "30–40 min, include 5 × (2 min brisk / 2 min easy)",
+                  targetMinutes: 40,
+                  notes: "Real aerobic load — this is where triglycerides move. Gentle inclines, NOT steep downhills.",
+                  hasIntervals: true),
+        WalkPhase(startWeek: 7, endWeek: 8, title: "Run prep",
+                  prescription: "35–45 min brisk, plus 1 hill-walk day",
+                  targetMinutes: 45,
+                  notes: "If glutes/knee feel solid, you're ready for the run-walk intervals.",
+                  hasIntervals: true),
+    ]
+
+    static func walkPhase(forWeek week: Int) -> WalkPhase {
+        if let match = walkPhases.first(where: { $0.contains(week: week) }) {
+            return match
+        }
+        // Weeks beyond the table stay in the final (run-prep) phase.
+        return week < (walkPhases.first?.startWeek ?? 1)
+            ? walkPhases[0]
+            : walkPhases[walkPhases.count - 1]
+    }
+
+    // MARK: Strength routine (3×/week, non-consecutive days, 15–20 min)
+
+    static let strengthGroups: [StrengthGroup] = [
+        StrengthGroup(
+            title: "A. Glutes & Hips",
+            blurb: "The IT band fix. Weak/underused glute medius lets the knee cave — these wake it up.",
+            exercises: [
+                StrengthExercise(
+                    name: "Glute Bridges", sets: 2, detail: "12 reps",
+                    notes: "Knees bent, feet flat. Drive hips up, squeeze glutes, pause 2 sec at top. Tailbone-safe — it's lifted off the floor.",
+                    progression: "Progress to single-leg when 12 is easy.",
+                    restSeconds: 45),
+                StrengthExercise(
+                    name: "Clamshells", sets: 2, detail: "15 each side", perSide: true,
+                    notes: "On your side, knees bent 90°, heels together. Open the top knee like a clam without rolling your hips back. THE glute-med move.",
+                    progression: "Add a band above the knees.",
+                    restSeconds: 45),
+                StrengthExercise(
+                    name: "Side-Lying Leg Raises", sets: 2, detail: "12 each side", perSide: true,
+                    notes: "Bottom leg bent, raise the straight top leg to ~45°. Slow down on the way back.",
+                    restSeconds: 45),
+                StrengthExercise(
+                    name: "Lateral Band Walks", sets: 2, detail: "10 steps each way", perSide: true,
+                    notes: "Band above knees, half-squat, step sideways keeping tension. \"Monster walks.\"",
+                    progression: "Add once the others feel easy — usually week 2–3.",
+                    restSeconds: 45),
+            ]
+        ),
+        StrengthGroup(
+            title: "B. Core & Trunk",
+            blurb: "Tailbone-safe only — lying down or face-down, zero coccyx load.",
+            exercises: [
+                StrengthExercise(
+                    name: "Dead Bugs", sets: 2, detail: "8 each side", perSide: true,
+                    notes: "On back, arms up, knees up at 90°. Lower opposite arm & leg slowly, keeping your low back pressed flat.",
+                    restSeconds: 45),
+                StrengthExercise(
+                    name: "Bird Dogs", sets: 2, detail: "8 each side", perSide: true,
+                    notes: "On hands & knees, extend opposite arm & leg, hold 3 sec, stay level (don't let your hips twist).",
+                    restSeconds: 45),
+                StrengthExercise(
+                    name: "Forearm Plank", sets: 2, detail: "20–40 sec",
+                    holdSeconds: 30,
+                    notes: "Straight line head to heels, squeeze glutes. Face-down = zero tailbone load.",
+                    restSeconds: 45),
+                StrengthExercise(
+                    name: "Side Plank (from knees)", sets: 2, detail: "15–20 sec each side",
+                    holdSeconds: 20, perSide: true,
+                    notes: "Start from the knees. Doubles as hip stability.",
+                    restSeconds: 45),
+            ]
+        ),
+    ]
+
+    // MARK: Mobility (after every walk, ~5 min)
+
+    static let mobility: [MobilityMove] = [
+        MobilityMove(name: "Foam Roll Outer Thigh & Glute", seconds: 45, perSide: true,
+                     detail: "The TFL/glute area — NOT directly on the bony IT band."),
+        MobilityMove(name: "Standing Hip-Flexor Stretch", seconds: 30, perSide: true),
+        MobilityMove(name: "Figure-4 / Piriformis Stretch", seconds: 30, perSide: true,
+                     detail: "Lying on back, ankle over opposite knee."),
+        MobilityMove(name: "Calf Stretch", seconds: 30, perSide: true,
+                     detail: "Against a wall."),
+    ]
+
+    // MARK: Sample week (~week 3 onward)
+
+    static let sampleWeek: [ScheduleDay] = [
+        ScheduleDay(day: "Mon", plan: "Walk 25–30 min + strength (A+B) + mobility"),
+        ScheduleDay(day: "Tue", plan: "Walk 25 min (or water-walk) + mobility"),
+        ScheduleDay(day: "Wed", plan: "Strength (A+B) — no walk, or short easy walk"),
+        ScheduleDay(day: "Thu", plan: "Walk 30 min brisk finish + mobility"),
+        ScheduleDay(day: "Fri", plan: "Strength (A+B) + mobility"),
+        ScheduleDay(day: "Sat", plan: "Longer walk 35–40 min (your \"big\" aerobic day)"),
+        ScheduleDay(day: "Sun", plan: "Rest, or gentle water walk / stroll"),
+    ]
+
+    // MARK: Run-walk ladder (week 8+, every other day at most)
+
+    static let runWalkLevels: [RunWalkLevel] = [
+        RunWalkLevel(id: 1, runSeconds: 60,  walkSeconds: 120, rounds: 8,
+                     label: "1 min run / 2 min walk × 8"),
+        RunWalkLevel(id: 2, runSeconds: 60,  walkSeconds: 90,  rounds: 8,
+                     label: "1 min run / 90 sec walk × 8"),
+        RunWalkLevel(id: 3, runSeconds: 120, walkSeconds: 60,  rounds: 6,
+                     label: "2 min run / 1 min walk × 6"),
+    ]
+
+    static let runWalkRules: [String] = [
+        "Only progress if the outside of your knee is pain-free for the full 24 hrs after.",
+        "Avoid downhill running early — descending is the worst aggravator.",
+        "If the knee flares mid-run, stop and walk home. Dropping back one level for a week is normal, not failure.",
+    ]
+
+    // MARK: - Timer phase builders
+
+    /// Brisk/easy interval walk for weeks 5–6: warm-up, then 5×(2 min brisk / 2 min easy).
+    static func intervalWalkPhases() -> [TimerPhase] {
+        var phases: [TimerPhase] = [
+            TimerPhase(label: "Easy warm-up", seconds: 5 * 60, isHard: false)
         ]
-    )
+        for _ in 0..<5 {
+            phases.append(TimerPhase(label: "Brisk", seconds: 2 * 60, isHard: true))
+            phases.append(TimerPhase(label: "Easy", seconds: 2 * 60, isHard: false))
+        }
+        phases.append(TimerPhase(label: "Easy cool-down", seconds: 5 * 60, isHard: false))
+        return phases
+    }
+
+    /// Run-walk session: 5 min warm-up walk, N rounds of run/walk, 5 min cool-down walk.
+    static func runWalkPhases(level: RunWalkLevel) -> [TimerPhase] {
+        var phases: [TimerPhase] = [
+            TimerPhase(label: "Brisk-walk warm-up", seconds: 5 * 60, isHard: false)
+        ]
+        for _ in 0..<level.rounds {
+            phases.append(TimerPhase(label: "Run", seconds: level.runSeconds, isHard: true))
+            phases.append(TimerPhase(label: "Walk", seconds: level.walkSeconds, isHard: false))
+        }
+        phases.append(TimerPhase(label: "Walk cool-down", seconds: 5 * 60, isHard: false))
+        return phases
+    }
+
+    /// Guided mobility routine built from the mobility moves (per-side runs twice).
+    static func mobilityPhases() -> [TimerPhase] {
+        var phases: [TimerPhase] = []
+        for move in mobility {
+            if move.perSide {
+                phases.append(TimerPhase(label: "\(move.name) — left", seconds: move.seconds, isHard: false))
+                phases.append(TimerPhase(label: "\(move.name) — right", seconds: move.seconds, isHard: false))
+            } else {
+                phases.append(TimerPhase(label: move.name, seconds: move.seconds, isHard: false))
+            }
+        }
+        return phases
+    }
 }

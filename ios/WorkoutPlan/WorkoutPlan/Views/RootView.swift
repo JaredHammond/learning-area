@@ -4,14 +4,16 @@ struct RootView: View {
     var body: some View {
         TabView {
             PlanView()
-                .tabItem {
-                    Label("Plan", systemImage: "figure.strengthtraining.traditional")
-                }
+                .tabItem { Label("This Week", systemImage: "calendar") }
+
+            WalkView()
+                .tabItem { Label("Walk", systemImage: "figure.walk") }
+
+            StrengthView()
+                .tabItem { Label("Strength", systemImage: "figure.strengthtraining.functional") }
 
             HistoryView()
-                .tabItem {
-                    Label("History", systemImage: "clock.arrow.circlepath")
-                }
+                .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
         }
     }
 }
